@@ -41,10 +41,12 @@ function generisi() {
   let mm = String(d.getMonth() + 1).padStart(2, '0');
   let dd = String(d.getDate()).padStart(2, '0');
   let dat_int = parseInt(`${yyyy}${mm}${dd}`, 10);
-  let k1 = ((br % 99991) * 7919) % 899989;
-  let k2 = ((Math.floor(dat_int / 100) + 3571) * 4217) % 899989;
-  let k3 = (((dat_int % 10000) + 1301) * 6151) % 899989;
+
+  let k1 = ((br % 9973) * 7919) % 899989;
+  let k2 = (((dat_int % 10000) + 3571) * 4217) % 899989;
+  let k3 = ((Math.floor(dat_int / 10000) + 1301) * 6151) % 899989;
   let kljuc = 100000 + ((k1 + k2 + k3) % 899999);
+
   let puni_kod = `${kljuc}-${yyyy}${mm}${dd}`;
   document.getElementById("izlaz_kod").innerText = puni_kod;
   document.getElementById("izlaz_datum").innerText = `Vazi do ${dd}.${mm}.${yyyy}.`;
