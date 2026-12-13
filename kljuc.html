@@ -18,8 +18,8 @@
 <body>
 <div class="box">
   <h2>3D Skela - Licenca</h2>
-  <label>1. Nalepi zahtev kupca:</label>
-  <input type="text" id="req" placeholder="SKELA-REQ-548219">
+  <label>1. Nalepi zahtev ili ceo mail:</label>
+  <input type="text" id="req" placeholder="SKELA-REQ-126132 ili samo broj">
   <label>2. Broj dana:</label>
   <input type="number" id="dani" value="3">
   <button onclick="generisi()">GENERISI I KOPIRAJ</button>
@@ -31,10 +31,9 @@
 </div>
 <script>
 function generisi() {
-  let tekst = document.getElementById("req").value.toUpperCase();
-  let match = tekst.match(/SKELA-REQ-(\d{6})/);
-  if (!match) { alert("Pogresan zahtev!"); return; }
-  let br = parseInt(match[1], 10);
+  let tekst = document.getElementById("req").value.replace(/\D/g, '');
+  if (tekst.length < 6) { alert("Unesite bar 6 brojeva zahteva!"); return; }
+  let br = parseInt(tekst.substring(0, 6), 10);
   let dani = parseInt(document.getElementById("dani").value, 10) || 3;
   let d = new Date();
   d.setDate(d.getDate() + dani);
