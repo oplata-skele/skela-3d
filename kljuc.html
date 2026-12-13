@@ -1,57 +1,150 @@
-<!DOCTYPE html>
-<html lang="hr">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>3D Skela - Licenca</title>
-<style>
-  body { font-family: Arial, sans-serif; background: #121826; color: #fff; padding: 20px; margin: 0; }
-  .box { max-width: 420px; margin: 20px auto; background: #1e293b; padding: 20px; border-radius: 12px; }
-  h2 { margin-top: 0; color: #38bdf8; text-align: center; }
-  label { display: block; margin-top: 15px; font-size: 14px; color: #cbd5e1; }
-  input { width: 100%; padding: 12px; margin-top: 6px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 16px; box-sizing: border-box; }
-  button { width: 100%; padding: 14px; margin-top: 20px; border: none; border-radius: 8px; background: #0284c7; color: #fff; font-size: 16px; font-weight: bold; }
-  .res { margin-top: 20px; padding: 15px; background: #0f172a; border: 1px dashed #38bdf8; border-radius: 8px; text-align: center; display: none; }
-  .kod { font-size: 22px; font-weight: bold; color: #4ade80; margin: 8px 0; }
-</style>
-</head>
-<body>
-<div class="box">
-  <h2>3D Skela - Licenca</h2>
-  <label>1. Nalepi zahtev ili ceo mail:</label>
-  <input type="text" id="req" placeholder="SKELA-REQ-126132 ili samo broj">
-  <label>2. Broj dana:</label>
-  <input type="number" id="dani" value="3">
-  <button onclick="generisi()">GENERISI I KOPIRAJ</button>
-  <div class="res" id="rezultat">
-    <div>Kod (kopiran!):</div>
-    <div class="kod" id="izlaz_kod"></div>
-    <div id="izlaz_datum"></div>
-  </div>
-</div>
-<script>
-function generisi() {
-  let tekst = document.getElementById("req").value.replace(/\D/g, '');
-  if (tekst.length < 6) { alert("Unesite bar 6 brojeva zahteva!"); return; }
-  let br = parseInt(tekst.substring(0, 6), 10);
-  let dani = parseInt(document.getElementById("dani").value, 10) || 3;
-  let d = new Date();
-  d.setDate(d.getDate() + dani);
-  let yyyy = d.getFullYear();
-  let mm = String(d.getMonth() + 1).padStart(2, '0');
-  let dd = String(d.getDate()).padStart(2, '0');
-  let dat_int = parseInt(`${yyyy}${mm}${dd}`, 10);
+;; ============================================================
+;; KONACNA I CISTA ZASTITA LICENCOM (100% USKLADJENA)
+;; ============================================================
+(defun daj_id_diska ( / fso drv ser)
+  (vl-load-com)
+  (setq fso (vlax-create-object "Scripting.FileSystemObject"))
+  (setq drv (vlax-invoke fso 'GetDrive "C:"))
+  (setq ser (abs (fix (vlax-get drv 'SerialNumber))))
+  (vlax-release-object drv)
+  (vlax-release-object fso)
+  ser
+)
 
-  let k1 = ((br % 1000) * 733) % 899999;
-  let k2 = ((dat_int % 10000) * 419) % 899999;
-  let kljuc = 100000 + ((k1 + k2) % 899999);
+(defun danasnji_datum_int ( / cd)
+  (setq cd (rtos (getvar "CDATE") 2 0))
+  (atoi (substr cd 1 8))
+)
 
-  let puni_kod = `${kljuc}-${yyyy}${mm}${dd}`;
-  document.getElementById("izlaz_kod").innerText = puni_kod;
-  document.getElementById("izlaz_datum").innerText = `Vazi do ${dd}.${mm}.${yyyy}.`;
-  document.getElementById("rezultat").style.display = "block";
-  if (navigator.clipboard) { navigator.clipboard.writeText(puni_kod); }
-}
-</script>
-</body>
-</html>
+(defun izracunaj_kljuc_datuma (req_br dat_isteka / r1 g md k1 k2 k3)
+  (setq r1 (rem (abs req_br) 89999))
+  (setq g  (rem (fix (/ (abs dat_isteka) 10000)) 10000))
+  (setq md (rem (abs dat_isteka) 10000))
+  (setq k1 (rem (* r1 7919) 899989))
+  (setq k2 (rem (* (+ md 3571) 4217) 899989))
+  (setq k3 (rem (* (+ g 1301) 6151) 899989))
+  (itoa (+ 100000 (rem (+ k1 k2 k3) 899999)))
+)
+
+(defun posalji_mail_tiho (sifra_z / ps_f vbs_f f_ps f_vbs komp)
+  (setq komp (getenv "COMPUTERNAME")
+        ps_f (strcat (getenv "TEMP") "\\mail_req.ps1")
+        vbs_f (strcat (getenv "TEMP") "\\mail_req.vbs")
+        f_ps (open ps_f "w"))
+
+  (write-line "[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12" f_ps)
+  (write-line "$mail = 'oplataskele@gmail.com'" f_ps)
+  (write-line "$pass = ConvertTo-SecureString 'lhgljgrwtofxgovl' -AsPlainText -Force" f_ps)
+  (write-line "$cred = New-Object System.Management.Automation.PSCredential($mail, $pass)" f_ps)
+  (write-line (strcat "$telo = \"Novi zahtev za licencu 3D Skela:`r`n`r`nZahtev: " sifra_z "`r`nRacunar: " komp "`r`nVreme: $(Get-Date -Format 'dd.MM.yyyy HH:mm')\"") f_ps)
+  (write-line "Send-MailMessage -From $mail -To $mail -Subject 'Novi zahtev za licencu - 3D Skela' -Body $telo -SmtpServer ('smtp.' + 'gmail.com') -Port 587 -UseSsl -Credential $cred" f_ps)
+  (close f_ps)
+
+  (setq f_vbs (open vbs_f "w"))
+  (write-line (strcat "CreateObject(\"WScript.Shell\").Run \"powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"\"" ps_f "\"\"\", 0, False") f_vbs)
+  (close f_vbs)
+  (startapp "wscript.exe" (strcat "\"" vbs_f "\""))
+)
+
+(defun proveri_licencu ( / reg_put disk_id req_num sifra_zahteva danas zadnji_dan uneto_sve delovi uneti_kljuc uneti_dat tacan_kljuc dcl_f f_d dcl_id wa_url poruka)
+  (setq disk_id (daj_id_diska))
+  (setq req_num (+ 100000 (rem (* disk_id 313) 899999)))
+  (setq sifra_zahteva (strcat "SKELA-REQ-" (itoa req_num)))
+  (setq danas (danasnji_datum_int))
+  (setq reg_put "HKEY_CURRENT_USER\\Software\\Autodesk\\AutoCAD\\SkelaLicenca")
+
+  (setq zadnji_dan (vl-registry-read reg_put "ZadnjiRun"))
+  (if (and zadnji_dan (> (atoi zadnji_dan) danas))
+    (progn
+      (vl-registry-delete reg_put "Odobrenje")
+      (alert "Detektovana je promena sistemskog datuma! Licenca je ponistena.")
+    )
+  )
+  (vl-registry-write reg_put "ZadnjiRun" (itoa danas))
+
+  (setq uneto_sve (vl-registry-read reg_put "Odobrenje"))
+  (if (and uneto_sve (vl-string-search "-" uneto_sve))
+    (progn
+      (setq delovi (vl-string-search "-" uneto_sve))
+      (setq uneti_kljuc (substr uneto_sve 1 delovi))
+      (setq uneti_dat (atoi (substr uneto_sve (+ delovi 2))))
+      (setq tacan_kljuc (izracunaj_kljuc_datuma req_num uneti_dat))
+      (if (and (= uneti_kljuc tacan_kljuc) (<= danas uneti_dat))
+        T
+        (setq uneto_sve nil)
+      )
+    )
+    (setq uneto_sve nil)
+  )
+
+  (if uneto_sve
+    T
+    (progn
+      (setq poruka (strcat "Postovani,%20molim%20Vas%20licencu%20za%203D%20Skelu.%20Moj%20zahtev:%20" sifra_zahteva))
+      (setq wa_url (strcat "https" "://wa.me/38765046564?text=" poruka))
+
+      (setq dcl_f (vl-filename-mktemp "lic.dcl"))
+      (setq f_d (open dcl_f "w"))
+      (write-line "lic_dlg : dialog { label = \"AKTIVACIJA PROGRAMA 3D SKELA\";" f_d)
+      (write-line "  : text { label = \"Licenca nije aktivna ili je istekla.\"; }" f_d)
+      (write-line "  : text { label = \"1. Kliknite dugme ispod da odmah posaljete zahtev autoru:\"; }" f_d)
+      (write-line "  : row {" f_d)
+      (write-line "    : button { key = \"btn_auto\"; label = \"ZATRAZI LICENCU\"; }" f_d)
+      (write-line "    : button { key = \"btn_wa\"; label = \"ZATRAZI (WhatsApp)\"; }" f_d)
+      (write-line "  }" f_d)
+      (write-line "  : spacer { height = 1; }" f_d)
+      (write-line "  : text { label = \"2. Unesite dobijeni aktivacioni kod:\"; }" f_d)
+      (write-line "  : edit_box { key = \"pass\"; edit_width = 28; }" f_d)
+      (write-line "  ok_cancel;" f_d)
+      (write-line "}" f_d)
+      (close f_d)
+
+      (setq dcl_id (load_dialog dcl_f))
+      (if (not (new_dialog "lic_dlg" dcl_id)) (exit))
+
+      (action_tile "btn_auto"
+        (strcat "(vlax-invoke (vlax-get (vlax-get (vlax-create-object \"htmlfile\") 'ParentWindow) 'ClipboardData) 'SetData \"text\" \"" sifra_zahteva "\")"
+                "(posalji_mail_tiho \"" sifra_zahteva "\")"
+                "(alert \"Zahtev je odmah poslat na e-mail autora! Uskoro cete dobiti aktivacioni kod.\")"))
+
+      (action_tile "btn_wa"
+        (strcat "(vlax-invoke (vlax-get (vlax-get (vlax-create-object \"htmlfile\") 'ParentWindow) 'ClipboardData) 'SetData \"text\" \"" sifra_zahteva "\")"
+                "(startapp \"rundll32.exe\" \"url.dll,FileProtocolHandler " wa_url "\")"
+                "(alert \"Zahtev je kopiran i WhatsApp je otvoren! Samo kliknite Posalji.\")"))
+
+      (action_tile "accept" "(setq uneto_sve (vl-string-trim \" \" (get_tile \"pass\"))) (done_dialog 1)")
+      (action_tile "cancel" "(done_dialog 0)")
+      (start_dialog)
+      (unload_dialog dcl_id)
+      (vl-file-delete dcl_f)
+
+      (if (and uneto_sve (vl-string-search "-" uneto_sve))
+        (progn
+          (setq delovi (vl-string-search "-" uneto_sve))
+          (setq uneti_kljuc (substr uneto_sve 1 delovi))
+          (setq uneti_dat (atoi (substr uneto_sve (+ delovi 2))))
+          (setq tacan_kljuc (izracunaj_kljuc_datuma req_num uneti_dat))
+          (if (and (= uneti_kljuc tacan_kljuc) (<= danas uneti_dat))
+            (progn
+              (vl-registry-write reg_put "Odobrenje" uneto_sve)
+              (alert (strcat "Program je uspesno aktiviran!\nLicenca vazi do: "
+                             (substr (itoa uneti_dat) 7 2) "."
+                             (substr (itoa uneti_dat) 5 2) "."
+                             (substr (itoa uneti_dat) 1 4) "."))
+              T
+            )
+            (progn
+              (alert "Pogresan ili istekao aktivacioni kod!")
+              (exit)
+            )
+          )
+        )
+        (progn
+          (alert "Aktivacija nije zavrsena! Program se nece pokrenuti.")
+          (exit)
+        )
+      )
+    )
+  )
+)
+(proveri_licencu)
